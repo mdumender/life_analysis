@@ -172,6 +172,7 @@ if uploaded_file:
     ])
 
     # TAB 1: GENEL ÖZET
+    # TAB 1: GENEL ÖZET
     with tabs[0]:
         st.subheader(f"Şirket Performans Özeti — Dönem: {latest_period}")
         st.markdown("**Sütun Bazlı Hesaplama Formülü:**")
@@ -179,28 +180,22 @@ if uploaded_file:
         st.markdown("---")
         
         overview_display = latest_df[["SirketAdi", "TechnicalResult", "TechnicalMargin"]].copy()
-        overview_display["TechnicalMargin"] = overview_display["TechnicalMargin"] * 100
         
         # Sıralanmış ham veri seti oluşturuluyor
         sorted_overview = overview_display.sort_values("TechnicalResult", ascending=False)
         
-        # DÜZELTME: Sprintf hatalarını önlemek için veri seti Pandas Styler ile giydirildi.
-        styled_overview = sorted_overview.style.format({
-            "TechnicalResult": format_tr_currency,
-            "TechnicalMargin": "{:.2f}%"
-        })
+        # Sprintf hatalarını kökten çözmek için veriyi Streamlit'e vermeden önce metne (string) çeviriyoruz:
+        display_df = pd.DataFrame()
+        display_df["Şirket Adı"] = sorted_overview["SirketAdi"]
+        display_df["Teknik Kâr / Zarar"] = sorted_overview["TechnicalResult"].apply(format_tr_currency)
+        display_df["Teknik Marj"] = sorted_overview["TechnicalMargin"].apply(lambda x: f"{x * 100:.2f}%")
         
+        # Tabloyu hiçbir karmaşık ayar (column_config) yapmadan doğrudan temiz bir şekilde basıyoruz
         st.dataframe(
-            styled_overview,
-            column_config={
-                "SirketAdi": st.column_config.TextColumn("Şirket Adı"),
-                "TechnicalResult": st.column_config.Column("Teknik Kâr / Zarar"),
-                "TechnicalMargin": st.column_config.Column("Teknik Marj"),
-            },
+            display_df,
             use_container_width=True,
             hide_index=True
         )
-
     # TAB 2: TOP 5 + AGESA ÖZEL İNCELEME & STANDARTLAŞTIRMA
     with tabs[1]:
         st.subheader("İlk 5 Şirket ve AgeSA'nın Zaman İçindeki Yol Haritası")
